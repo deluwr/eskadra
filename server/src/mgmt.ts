@@ -94,7 +94,7 @@ export function clientConfig(nodes: TunnelNode[], extra?: ClientExtra | ClientEx
           ? { ...n.outbound, tag: `out-${n.id}`, streamSettings: { ...(n.outbound.streamSettings as object | undefined), ...chain } }
           : {
             tag: `out-${n.id}`, protocol: 'vless',
-            settings: { vnext: [{ address: n.host, port: n.creds!.port, users: [{ id: n.creds!.uuid, encryption: 'none', flow: 'xtls-rprx-vision' }] }] },
+            settings: { address: n.host, port: n.creds!.port, id: n.creds!.uuid, encryption: 'none', flow: 'xtls-rprx-vision' },
             streamSettings: {
               network: 'tcp', security: 'reality',
               realitySettings: { serverName: n.creds!.sni, fingerprint: 'chrome', publicKey: n.creds!.publicKey, shortId: n.creds!.shortId },

@@ -109,7 +109,7 @@ test('XHTTP: VLESS → VLESS — везде, только для клиенто�
     // Vision — только у звеньев по TCP
     const visionIn = ein.settings.clients.filter((c: any) => !c.email.startsWith('svc.')).map((c: any) => c.flow ?? '');
     assert.ok(visionIn.length && visionIn.every((f: string) => f === (entryNet === 'tcp' ? 'xtls-rprx-vision' : '')), `${name}: flow клиентов входа`);
-    const legUser = entry.outbounds.find((o: any) => o.tag === `to-${t.id}-pl`).settings.vnext[0].users[0];
+    const legUser = entry.outbounds.find((o: any) => o.tag === `to-${t.id}-pl`).settings;
     assert.equal(legUser.flow ?? '', legNet === 'tcp' ? 'xtls-rprx-vision' : '', `${name}: flow плеча`);
     // у XHTTP — путь конфигурации и на входе, и на выходе
     const path = specOf(vpn.template(t.id)!).path;
@@ -214,7 +214,7 @@ test('XHTTP: вход за CDN — клиенты к домену CDN по TLS, 
   // плечо и выход — как были: REALITY по TCP с Vision
   assert.equal(stream(entry, `to-${t.id}-pl`).network, 'tcp');
   assert.equal(stream(entry, `to-${t.id}-pl`).security, 'reality');
-  assert.equal(entry.outbounds.find((o: any) => o.tag === `to-${t.id}-pl`).settings.vnext[0].users[0].flow, 'xtls-rprx-vision');
+  assert.equal(entry.outbounds.find((o: any) => o.tag === `to-${t.id}-pl`).settings.flow, 'xtls-rprx-vision');
   const ls = Object.values(links());
   assert.ok(ls.length);
   for (const l of ls) {

@@ -36,11 +36,11 @@ test('через конфигурацию: на узле SSH приходит о
   assert.deepEqual(inb.settings, { address: '203.0.113.9', port: 22, network: 'tcp' }, 'SSH — на адрес самого узла');
   const o = cfg.outbounds.find((i: any) => i.tag === 'out-nl');
   assert.equal(o.protocol, 'vless');
-  assert.equal(o.settings.vnext[0].address, '203.0.113.9');
-  assert.equal(o.settings.vnext[0].port, 6443, 'порт конфигурации, уже открытый');
+  assert.equal(o.settings.address, '203.0.113.9');
+  assert.equal(o.settings.port, 6443, 'порт конфигурации, уже открытый');
   assert.equal(o.streamSettings.security, 'reality');
   assert.equal(o.streamSettings.sockopt.dialerProxy, 'via-nl', 'цепочка через другой сервер');
-  assert.equal(cfg.outbounds.find((i: any) => i.tag === 'via-nl').settings.vnext[0].address, '198.51.100.3');
+  assert.equal(cfg.outbounds.find((i: any) => i.tag === 'via-nl').settings.address, '198.51.100.3');
   // адрес узла считается адресом панели (firewall и проверка «видит панель с …»)
   ctx.db.prepare(`UPDATE servers SET mgmt_mode = 'inbound' WHERE id = 'nl'`).run();
   assert.ok(expectedPanelIps(ctx.server('nl'), ctx.panelSources(ctx.server('nl'))).includes('203.0.113.9'));

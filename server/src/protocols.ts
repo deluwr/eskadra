@@ -429,17 +429,21 @@ export function xrayInbound(sp: Spec, ib: InboundRow, tag: string, clients: Xray
   };
 }
 
-/** Outbound Xray к inbound'у узла (пересылка со входа на выход). */
+/**
+ * Outbound Xray к inbound'у узла (пересылка со входа на выход).
+ * settings — плоские (address, port, id… прямо в settings): вложенные vnext/servers Xray 26.12.22 не принимает,
+ * плоские понимает с 25.9.
+ */
 export function xrayOutbound(sp: Spec, ib: InboundRow, tag: string, address: string, secret: string, serverId: string): Record<string, unknown> {
   const stream: Record<string, unknown> = { network: sp.transport, security: sp.security, ...transportSettings(sp, 'client') };
   if (sp.security === 'reality') stream.realitySettings = { serverName: sp.sni[0] ?? '', fingerprint: sp.fingerprint, publicKey: ib.public_key ?? '', shortId: ib.short_id ?? '' };
   if (sp.security === 'tls') stream.tlsSettings = { serverName: tlsServerName(sp, serverId) || address, fingerprint: sp.fingerprint, alpn: sp.alpn };
   let settings: Record<string, unknown>;
   switch (sp.protocol) {
-    case 'vless': settings = { vnext: [{ address, port: ib.port, users: [{ id: secret, encryption: 'none', ...(sp.flow ? { flow: sp.flow } : {}) }] }] }; break;
-    case 'vmess': settings = { vnext: [{ address, port: ib.port, users: [{ id: secret, security: 'auto' }] }] }; break;
-    case 'trojan': settings = { servers: [{ address, port: ib.port, password: secret }] }; break;
-    case 'shadowsocks': settings = { servers: [{ address, port: ib.port, method: sp.ssMethod, password: `${ib.public_key ?? ''}:${ssKey(secret, sp.ssMethod)}` }] }; break;
+    case 'vless': settings = { address, port: ib.port, id: secret, encryption: 'none', ...(sp.flow ? { flow: sp.flow } : {}) }; break;
+    case 'vmess': settings = { address, port: ib.port, id: secret, security: 'auto' }; break;
+    case 'trojan': settings = { address, port: ib.port, password: secret }; break;
+    case 'shadowsocks': settings = { address, port: ib.port, method: sp.ssMethod, password: `${ib.public_key ?? ''}:${ssKey(secret, sp.ssMethod)}` }; break;
     default: throw new Error(`${sp.protocol}: пересылка через вход не поддерживается`);
   }
   return { tag, protocol: sp.protocol, settings, ...(sp.protocol === 'shadowsocks' ? {} : { streamSettings: stream }) };

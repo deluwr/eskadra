@@ -54,9 +54,9 @@ export function parseProxyLink(raw: string, tag = 'proxy'): XrayOutbound {
   const st = stream(q, q.get('type') ?? 'tcp', q.get('security') ?? 'none', address);
   if (scheme === 'vless') {
     const flow = q.get('flow');
-    return { tag, protocol: 'vless', settings: { vnext: [{ address, port, users: [{ id: secret, encryption: 'none', ...(flow ? { flow } : {}) }] }] }, streamSettings: st };
+    return { tag, protocol: 'vless', settings: { address, port, id: secret, encryption: 'none', ...(flow ? { flow } : {}) }, streamSettings: st };
   }
-  return { tag, protocol: 'trojan', settings: { servers: [{ address, port, password: secret }] }, streamSettings: st };
+  return { tag, protocol: 'trojan', settings: { address, port, password: secret }, streamSettings: st };
 }
 
 function vmess(b64: string, tag: string): XrayOutbound {
@@ -65,7 +65,7 @@ function vmess(b64: string, tag: string): XrayOutbound {
   const q = new URLSearchParams({ host: v.host ?? '', path: v.path ?? '/', sni: v.sni ?? '', fp: v.fp ?? '', alpn: v.alpn ?? '', serviceName: v.path ?? '' });
   const st = stream(q, v.net ?? 'tcp', v.tls === 'tls' ? 'tls' : 'none', v.add ?? '');
   if (!v.add || !v.port || !v.id) throw new Error('в ссылке vmess:// нет адреса, порта или id');
-  return { tag, protocol: 'vmess', settings: { vnext: [{ address: v.add, port: Number(v.port), users: [{ id: v.id, security: v.scy || 'auto' }] }] }, streamSettings: st };
+  return { tag, protocol: 'vmess', settings: { address: v.add, port: Number(v.port), id: v.id, security: v.scy || 'auto' }, streamSettings: st };
 }
 
 function shadowsocks(text: string, tag: string): XrayOutbound {
@@ -87,7 +87,17 @@ function shadowsocks(text: string, tag: string): XrayOutbound {
     port = Number(m[4]);
   }
   if (!method || !password) throw new Error('в ссылке ss:// нет метода или пароля');
-  return { tag, protocol: 'shadowsocks', settings: { servers: [{ address, port, method, password }] } };
+  return { tag, protocol: 'shadowsocks', settings: { address, port, method, password } };
+}
+
+/** Прежний вложенный вид (vnext / servers) из чужого JSON → плоский: вложенный Xray 26.12.22 не принимает. */
+function flatSettings(settings: unknown): unknown {
+  const { vnext, servers, ...rest } = (settings ?? {}) as Record<string, unknown>;
+  const list = vnext ?? servers;
+  if (!Array.isArray(list)) return settings;
+  if (list.length !== 1) throw new Error('в outbound должен быть ровно один сервер (vnext / servers)');
+  const { users, ...server } = list[0] as Record<string, unknown>;
+  return { ...rest, ...server, ...(Array.isArray(users) ? users[0] as object | undefined : {}) };
 }
 
 function fromJson(text: string, tag: string): XrayOutbound {
@@ -96,5 +106,5 @@ function fromJson(text: string, tag: string): XrayOutbound {
   const list = Array.isArray(j.outbounds) ? (j.outbounds as XrayOutbound[]) : [j as XrayOutbound];
   const o = list.find((x) => ['vless', 'vmess', 'trojan', 'shadowsocks'].includes(String(x?.protocol)));
   if (!o) throw new Error('в JSON нет outbound vless, vmess, trojan или shadowsocks');
-  return { ...o, tag };
+  return { ...o, ...(o.settings ? { settings: flatSettings(o.settings) } : {}), tag };
 }

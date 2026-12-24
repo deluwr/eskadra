@@ -78,8 +78,11 @@ test('relay outbound matches the exit inbound for each protocol', () => {
     const sp = tpl(p, st);
     const o = xrayOutbound(sp, ib({ public_key: 'K' }), 'to-x', '203.0.113.9', U, 'n9') as any;
     assert.equal(o.protocol, p);
-    if (p === 'trojan') assert.equal(o.settings.servers[0].password, U);
-    if (p === 'shadowsocks') assert.equal(o.settings.servers[0].password, `K:${ssKey(U, sp.ssMethod)}`);
+    // Xray 26.12.22 не принимает вложенные vnext / servers — всё прямо в settings
+    assert.ok(!('vnext' in o.settings) && !('servers' in o.settings), `${p}: плоские settings`);
+    assert.deepEqual([o.settings.address, o.settings.port], ['203.0.113.9', ib().port]);
+    if (p === 'trojan') assert.equal(o.settings.password, U);
+    if (p === 'shadowsocks') assert.equal(o.settings.password, `K:${ssKey(U, sp.ssMethod)}`);
     if (p === 'vless') assert.equal(o.streamSettings.tlsSettings.serverName, '203.0.113.9');
   }
   assert.throws(() => xrayOutbound(tpl('hysteria2', {}), ib(), 'x', 'a', U, 'n'), /не поддерживается/);

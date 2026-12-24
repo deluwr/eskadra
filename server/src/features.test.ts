@@ -66,7 +66,7 @@ test('xray render: direct inbound + relay routing by user', () => {
   const en = vpn.renderXray(ctx.server('entry')) as any;
   const out = en.outbounds.find((o: any) => o.tag === 'to-t1-de');
   assert.equal(out.streamSettings.realitySettings.publicKey, 'PUBDE');
-  assert.equal(out.settings.vnext[0].users[0].id, deIn.settings.clients[0].id, 'служебный UUID совпадает на входе и выходе');
+  assert.equal(out.settings.id, deIn.settings.clients[0].id, 'служебный UUID совпадает на входе и выходе');
   const rule = en.routing.rules.find((r: any) => r.outboundTag === 'to-t1-de' && r.user);
   assert.deepEqual(rule.user, ['u-00000001.v-de']);
   assert.ok(en.routing.balancers[0].selector[0] === 'to-t1-');

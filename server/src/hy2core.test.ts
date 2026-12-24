@@ -114,7 +114,7 @@ test('Hysteria2 через вход (core): Xray входа выбирает в�
   const x = vpn.renderXray(ctx.server('ru')) as any;
   assert.equal(xIn(x, 'in-h-ru'), undefined, 'inbound Hysteria2 держит sing-box');
   for (const e of ['pl', 'fi']) {
-    assert.deepEqual(xOut(x, `to-h-${e}`).settings.servers, [{ address: '127.0.0.1', port: legPort('h', e) }]);
+    assert.deepEqual(xOut(x, `to-h-${e}`).settings, { address: '127.0.0.1', port: legPort('h', e) });
     assert.equal(xIn(x, `hin-h-ru-${e}`).port, hinPort('h-ru', e));
     assert.ok(x.routing.rules.some((r: any) => r.inboundTag?.[0] === `hin-h-ru-${e}` && r.outboundTag === `to-h-${e}`));
     assert.ok(xIn(x, `probe-h-${e}`), 'пробы выходов — как у VLESS');
@@ -146,7 +146,7 @@ test('VLESS через вход с резервом Hysteria2: основное 
   assert.equal(xOut(x, 'to-v-pl').protocol, 'loopback');
   assert.equal(xOut(x, 'vl-v-pl').protocol, 'vless');
   assert.equal(xOut(x, 'vl-v-pl').streamSettings.sockopt.tcpUserTimeout, 20000);
-  assert.deepEqual(xOut(x, 'hy-v-pl').settings.servers, [{ address: '127.0.0.1', port: legPort('v', 'pl') }]);
+  assert.deepEqual(xOut(x, 'hy-v-pl').settings, { address: '127.0.0.1', port: legPort('v', 'pl') });
   const fo = x.routing.balancers.find((b: any) => b.tag === 'fo-v-pl');
   assert.deepEqual(fo.selector, ['vl-v-pl']);
   assert.equal(fo.fallbackTag, 'hy-v-pl');

@@ -210,6 +210,13 @@ export class Ops {
     log(`${s.name}: ${core} ${cores[core]!.version} → ${rel.version}`);
     return this.ctx.onNode(s, async (n) => {
       await this.ensureKit(s, n, log);
+      // узел проверяет новой версией конфиг, который на нём лежит: собран прежней версией панели — сначала переприменить,
+      // иначе новое ядро отвергнет устаревший формат, хотя панель уже формирует подходящий
+      if (coreMode(s) !== 'xui' && !twinOf(this.ctx, s) && getSetting<string>(this.ctx.db, `applied.${s.id}`, '') !== renderHash(this.vpn, s)) {
+        log(`${s.name}: конфиг на сервере устарел — сначала применяю текущий`);
+        await this.applyServer(s, n, log);
+        Object.assign(cores, json<typeof cores>(s.cores, {}));   // applyServer мог доставить недостающее ядро
+      }
       const out = await n.must(['core-install', core, rel.version, rel.sha256], { timeoutMs: 600_000 });
       log(`${s.name}: ${out.trim()}`);
       const ports = this.vpn.inbounds(`server_id = ? AND state = 'active'`, s.id)

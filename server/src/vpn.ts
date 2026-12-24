@@ -679,7 +679,7 @@ export function relayLive<T extends Record<string, unknown>>(o: T): T {
 }
 
 /** Outbound Xray в локальный SOCKS (плечо Hysteria2 через sing-box входа). */
-const socksOut = (tag: string, port: number) => ({ tag, protocol: 'socks', settings: { servers: [{ address: '127.0.0.1', port }] } });
+const socksOut = (tag: string, port: number) => ({ tag, protocol: 'socks', settings: { address: '127.0.0.1', port } });
 
 export const orderBalancer =(templateId: string, i: number) => (i ? `bal-${templateId}-${i + 1}` : `bal-${templateId}`);
 

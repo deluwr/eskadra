@@ -51,8 +51,8 @@ test('node config only reaches local SSH; client config maps local port to node'
   assert.equal(c.inbounds[0].listen, '127.0.0.1');
   assert.equal(c.inbounds[0].port, t.localPort);
   const out = c.outbounds.find((o: any) => o.tag === 'out-n1');
-  assert.equal(out.settings.vnext[0].address, '203.0.113.7');
-  assert.equal(out.settings.vnext[0].port, t.port);
+  assert.equal(out.settings.address, '203.0.113.7');
+  assert.equal(out.settings.port, t.port);
   assert.equal(out.streamSettings.realitySettings.publicKey, t.publicKey);
   assert.equal(JSON.stringify(c).includes(t.privateKey), false, 'приватный ключ узла не попадает в клиента');
   assert.deepEqual(c.routing.rules, [{ type: 'field', inboundTag: ['in-n1'], outboundTag: 'out-n1' }]);
@@ -163,10 +163,10 @@ test('bot proxy: service client on the chosen inbound, HTTP proxy in the main se
   assert.equal(part.inbound.protocol, 'http');
   assert.equal(part.inbound.listen, '127.0.0.1');
   assert.equal(part.outbound.protocol, 'trojan');
-  assert.equal(part.outbound.settings.servers[0].address, '203.0.113.7');
+  assert.equal(part.outbound.settings.address, '203.0.113.7');
   const x = new Vpn(ctx).renderXray(ctx.server('n1')) as any;
   const bot = x.inbounds.find((i: any) => i.tag === 'in-ib1').settings.clients.find((c: any) => c.email === 'svc.bot');
-  assert.equal(bot.password, part.outbound.settings.servers[0].password, 'секрет бота совпадает на узле и в клиенте');
+  assert.equal(bot.password, part.outbound.settings.password, 'секрет бота совпадает на узле и в клиенте');
   const cfg = clientConfig([], part) as any;
   assert.deepEqual(cfg.routing.rules[0], { type: 'field', inboundTag: ['bot-in'], outboundTag: 'bot-out' });
 });
@@ -184,7 +184,7 @@ test('bot proxy: выбранную конфигурацию удалили — 
   const x = new Vpn(ctx).renderXray(ctx.server('n1')) as any;
   const clients = x.inbounds.find((i: any) => i.tag === 'in-ib2').settings.clients;
   assert.ok(!clients.some((c: any) => c.email === 'svc.bot'), 'svc.bot на запасной не добавляется — конфиг узла не меняется');
-  assert.equal(clients.find((c: any) => c.email === 'svc.mgmt').password, part.outbound.settings.servers[0].password, 'запасная ходит под svc.mgmt, который уже есть на узле');
+  assert.equal(clients.find((c: any) => c.email === 'svc.mgmt').password, part.outbound.settings.password, 'запасная ходит под svc.mgmt, который уже есть на узле');
 });
 
 test('ядро, остановленное вручную, выкат не запускает', async () => {
@@ -218,8 +218,8 @@ test('первичный доступ через конфигурацию фло
   const x = new Vpn(ctx).renderXray(ctx.server('n1')) as any;
   const svc = x.inbounds.find((i: any) => i.tag === 'in-ib1').settings.clients.find((c: any) => c.email === 'svc.mgmt');
   assert.ok(svc, 'svc.mgmt есть в inbound узла');
-  assert.equal(o.settings.vnext[0].users[0].id, svc.id, 'секрет совпадает');
-  assert.equal(o.settings.vnext[0].address, '203.0.113.7');
+  assert.equal(o.settings.id, svc.id, 'секрет совпадает');
+  assert.equal(o.settings.address, '203.0.113.7');
   assert.throws(() => viaOutbound(ctx, { kind: 'fleet', serverId: 'n1', templateId: 'nope' }), /не выкачена/);
 });
 
